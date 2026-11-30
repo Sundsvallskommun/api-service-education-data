@@ -1,5 +1,6 @@
 package se.sundsvall.educationdata.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -153,7 +154,7 @@ public class EducationService {
 				.filter(Objects::nonNull)
 				.map(CreditsProjection::getCredits)
 				.filter(Objects::nonNull)
-				.map(String::valueOf)
+				.map(credits -> BigDecimal.valueOf(credits).stripTrailingZeros().toPlainString())
 				.toList();
 			default -> List.of();
 		};

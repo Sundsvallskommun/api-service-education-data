@@ -249,7 +249,7 @@ class EducationResourceTest {
 
 	@Test
 	void findFilterValuesCredits() {
-		when(educationService.findFilterValues("credits", null)).thenReturn(List.of("15.0", "100.0"));
+		when(educationService.findFilterValues("credits", null)).thenReturn(List.of("7.5", "15", "100"));
 
 		final var response = webTestClient.get().uri("/2281/educations/filters/{filterAttribute}/values", "credits")
 			.exchange()
@@ -258,7 +258,7 @@ class EducationResourceTest {
 			.returnResult().getResponseBody();
 
 		assertThat(response).isNotNull()
-			.contains("15.0", "100.0");
+			.contains("15", "100");
 	}
 
 }

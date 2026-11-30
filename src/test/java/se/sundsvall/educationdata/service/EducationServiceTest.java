@@ -257,10 +257,10 @@ class EducationServiceTest {
 		when(educationEventEntityRepository.findLatestImportDate()).thenReturn(LATEST_IMPORT_DATE);
 		when(educationInfoEntityRepository.findDistinctByCreatedAt(
 			eq(CreditsProjection.class), eq(LATEST_IMPORT_DATE), any(Sort.class)))
-			.thenReturn(List.of(() -> 15.0, () -> null, () -> 100.0));
+			.thenReturn(List.of(() -> 7.5, () -> 15.0, () -> null, () -> 100.0));
 
 		assertThat(educationService.findFilterValues("credits", null))
-			.containsExactly("15.0", "100.0");
+			.containsExactly("7.5", "15", "100");
 	}
 
 	@Test
