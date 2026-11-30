@@ -54,26 +54,25 @@ public class EducationProvidersService {
 	}
 
 	@Transactional
-	public void createProviderEntitiesFromJson() {
-		final var today = LocalDate.now(ZoneId.systemDefault());
-		educationProviderEntityRepository.deleteByCreatedAt(today);
+	public void createProviderEntitiesFromJson(final LocalDate importDate) {
+		educationProviderEntityRepository.deleteByCreatedAt(importDate);
 		educationProviderEntityRepository.flush();
 
-		final var usedProviderIds = educationEventEntityRepository.findDistinctEducationProviderIdByCreatedAt(today);
+		final var usedProviderIds = educationEventEntityRepository.findDistinctEducationProviderIdByCreatedAt(importDate);
 
-		for (final var page : susaEducationProviderPageRepository.findAllByDateCollected(today)) {
+		for (final var page : susaEducationProviderPageRepository.findAllByDateCollected(importDate)) {
 			final var json = Util.unzip(page.getJsonBody());
 			final var response = objectMapper.readValue(json, EducationProviderListResponse.class);
-			saveFilteredProviders(response.getEducationProviders(), usedProviderIds);
+			saveFilteredProviders(response.getEducationProviders(), usedProviderIds, importDate);
 		}
 	}
 
-	void saveFilteredProviders(final List<EducationProviderResponse> providers, final Set<String> usedProviderIds) {
+	void saveFilteredProviders(final List<EducationProviderResponse> providers, final Set<String> usedProviderIds, final LocalDate importDate) {
 		final var filtered = Optional.ofNullable(providers).orElse(List.of()).stream()
 			.filter(provider -> nonNull(provider.getContent()))
 			.filter(provider -> usedProviderIds.contains(provider.getContent().getIdentifier()))
 			.toList();
 
-		educationProviderEntityRepository.saveAll(educationProvidersMapper.toProviderEntities(filtered));
+		educationProviderEntityRepository.saveAll(educationProvidersMapper.toProviderEntities(filtered, importDate));
 	}
 }

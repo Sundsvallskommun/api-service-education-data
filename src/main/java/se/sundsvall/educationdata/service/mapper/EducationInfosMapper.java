@@ -41,16 +41,16 @@ public class EducationInfosMapper {
 			.build();
 	}
 
-	public List<EducationInfoEntity> toInfoEntities(List<EducationInfoResponse> infos) {
+	public List<EducationInfoEntity> toInfoEntities(List<EducationInfoResponse> infos, final LocalDate importDate) {
 		return Optional.ofNullable(infos).orElse(Collections.emptyList()).stream()
 			.filter(Objects::nonNull)
 			.map(EducationInfoResponse::getContent)
 			.filter(Objects::nonNull)
-			.map(this::toInfoEntity)
+			.map(content -> toInfoEntity(content, importDate))
 			.toList();
 	}
 
-	private EducationInfoEntity toInfoEntity(EducationInfo content) {
+	private EducationInfoEntity toInfoEntity(EducationInfo content, final LocalDate importDate) {
 
 		final var creditNode = content.getCredits();
 
@@ -73,6 +73,7 @@ public class EducationInfosMapper {
 			.withDuration(ofNullable(content.getExtent()).map(TimeLength::getLength).map(String::valueOf).orElse(null))
 			.withDurationUnit(ofNullable(content.getExtent()).map(TimeLength::getUnit).map(CTimeType::getCode)
 				.filter(code -> code != TimeTypeCode.UNKNOWN_DEFAULT_OPEN_API).map(TimeTypeCode::getValue).orElse(null))
+			.withCreatedAt(importDate)
 			.build();
 	}
 

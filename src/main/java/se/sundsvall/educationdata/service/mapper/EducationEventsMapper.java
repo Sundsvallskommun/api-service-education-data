@@ -40,14 +40,14 @@ public class EducationEventsMapper {
 			.build();
 	}
 
-	public List<EducationEventEntity> toEventEntities(List<EducationEvent> events, final Set<String> municipalityIds) {
+	public List<EducationEventEntity> toEventEntities(List<EducationEvent> events, final Set<String> municipalityIds, final LocalDate importDate) {
 		return Optional.ofNullable(events).orElse(Collections.emptyList()).stream()
 			.filter(Objects::nonNull)
-			.map(event -> toEventEntity(event, municipalityIds))
+			.map(event -> toEventEntity(event, municipalityIds, importDate))
 			.toList();
 	}
 
-	private EducationEventEntity toEventEntity(final EducationEvent event, final Set<String> municipalityIds) {
+	private EducationEventEntity toEventEntity(final EducationEvent event, final Set<String> municipalityIds, final LocalDate importDate) {
 
 		final var location = toLocation(event.getLocations(), municipalityIds);
 		final var fee = firstOrNull(event.getFees());
@@ -77,6 +77,7 @@ public class EducationEventsMapper {
 			.withApplicationDateStart(ofNullable(application).map(Application::getFirst).orElse(null))
 			.withApplicationDateEnd(ofNullable(application).map(Application::getLast).orElse(null))
 			.withCancelled(event.getIsCancelled())
+			.withCreatedAt(importDate)
 			.build();
 	}
 

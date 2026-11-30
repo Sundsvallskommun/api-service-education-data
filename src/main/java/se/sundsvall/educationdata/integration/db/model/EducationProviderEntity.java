@@ -11,7 +11,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
 
 @Data
 @AllArgsConstructor
@@ -41,7 +40,6 @@ public class EducationProviderEntity {
 	@Column(name = "municipality_id", length = 6)
 	private String municipalityId;
 
-	@CreationTimestamp
 	@Column(name = "created_at")
 	private LocalDate createdAt;
 }

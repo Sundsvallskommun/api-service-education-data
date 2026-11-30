@@ -19,7 +19,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import org.hibernate.annotations.CreationTimestamp;
 
 @Data
 
@@ -95,7 +94,6 @@ public class EducationEventEntity {
 	@Column(name = "application_end_date")
 	private LocalDate applicationDateEnd;
 
-	@CreationTimestamp
 	@Column(name = "created_at")
 	private LocalDate createdAt;
 

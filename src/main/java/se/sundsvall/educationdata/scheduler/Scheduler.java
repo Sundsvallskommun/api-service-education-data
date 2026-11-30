@@ -1,5 +1,7 @@
 package se.sundsvall.educationdata.scheduler;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -64,12 +66,13 @@ public class Scheduler {
 		lockAtMostFor = "${scheduler.create-entities.shedlock-lock-at-most-for}",
 		maximumExecutionTime = "${scheduler.create-entities.maximum-execution-time}")
 	public void createEntitiesFromJson() {
+		final var today = LocalDate.now(ZoneId.systemDefault());
 
-		educationEventsService.createEventEntitiesFromJson();
+		educationEventsService.createEventEntitiesFromJson(today);
 
-		educationInfosService.createInfoEntitiesFromJson();
+		educationInfosService.createInfoEntitiesFromJson(today);
 
-		educationProvidersService.createProviderEntitiesFromJson();
+		educationProvidersService.createProviderEntitiesFromJson(today);
 
 	}
 

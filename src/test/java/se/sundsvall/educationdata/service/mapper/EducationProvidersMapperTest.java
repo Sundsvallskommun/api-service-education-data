@@ -8,6 +8,7 @@ import generated.se.sundsvall.susanavet.LangStringNode;
 import generated.se.sundsvall.susanavet.LangUrl;
 import generated.se.sundsvall.susanavet.UrlNode;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,7 @@ class EducationProvidersMapperTest {
 
 	private final EducationProvidersMapper providersMapper = new EducationProvidersMapper();
 	private final byte[] json = "{\"page\":{\"totalPages\":1}}".getBytes();
+	private static final LocalDate IMPORT_DATE = LocalDate.of(2026, Month.JUNE, 7);
 
 	@Test
 	void toZippedProviders_test() {
@@ -47,7 +49,7 @@ class EducationProvidersMapperTest {
 				new Address().town("Sundsvall").areaCode("2281"),
 				new Address().town("Timrå").areaCode("2262")));
 
-		final var result = providersMapper.toProviderEntities(List.of(new EducationProviderResponse().content(content)));
+		final var result = providersMapper.toProviderEntities(List.of(new EducationProviderResponse().content(content)), IMPORT_DATE);
 
 		assertThat(result).singleElement()
 			.extracting(
@@ -57,7 +59,7 @@ class EducationProvidersMapperTest {
 				EducationProviderEntity::getCity,
 				EducationProviderEntity::getMunicipalityId,
 				EducationProviderEntity::getCreatedAt)
-			.containsExactly("p.sv.16931486", "Sundsvalls gymnasium", "https://sundsvall.se/gymnasium", "Sundsvall", "2281", null);
+			.containsExactly("p.sv.16931486", "Sundsvalls gymnasium", "https://sundsvall.se/gymnasium", "Sundsvall", "2281", IMPORT_DATE);
 	}
 
 	@Test
@@ -65,7 +67,7 @@ class EducationProvidersMapperTest {
 		final var content = new EducationProvider()
 			.identifier("p.sv.16931486");
 
-		final var result = providersMapper.toProviderEntities(List.of(new EducationProviderResponse().content(content)));
+		final var result = providersMapper.toProviderEntities(List.of(new EducationProviderResponse().content(content)), IMPORT_DATE);
 
 		assertThat(result).singleElement()
 			.extracting(EducationProviderEntity::getCity, EducationProviderEntity::getMunicipalityId)
@@ -78,7 +80,7 @@ class EducationProvidersMapperTest {
 		providers.add(null);
 		providers.add(new EducationProviderResponse());
 
-		assertThat(providersMapper.toProviderEntities(providers)).isEmpty();
-		assertThat(providersMapper.toProviderEntities(null)).isEmpty();
+		assertThat(providersMapper.toProviderEntities(providers, IMPORT_DATE)).isEmpty();
+		assertThat(providersMapper.toProviderEntities(null, IMPORT_DATE)).isEmpty();
 	}
 }

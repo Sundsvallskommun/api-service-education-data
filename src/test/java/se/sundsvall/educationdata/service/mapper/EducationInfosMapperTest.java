@@ -17,6 +17,7 @@ import generated.se.sundsvall.susanavet.TimeTypeCode;
 import generated.se.sundsvall.susanavet.UrlNode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,7 @@ class EducationInfosMapperTest {
 
 	private final EducationInfosMapper infosMapper = new EducationInfosMapper();
 	private final byte[] json = "{\"page\":{\"totalPages\":1}}".getBytes();
+	private static final LocalDate IMPORT_DATE = LocalDate.of(2026, Month.JUNE, 7);
 
 	@Test
 	void toZippedInfos_test() {
@@ -91,7 +93,7 @@ class EducationInfosMapperTest {
 			.status("ACTIVE")
 			.content(content);
 
-		final var result = infosMapper.toInfoEntities(List.of(response));
+		final var result = infosMapper.toInfoEntities(List.of(response), IMPORT_DATE);
 
 		assertThat(result).hasSize(1);
 
@@ -111,26 +113,27 @@ class EducationInfosMapperTest {
 		assertThat(row.getCreditType()).isEqualTo("hp");
 		assertThat(row.getDuration()).isEqualTo("65");
 		assertThat(row.getDurationUnit()).isEqualTo("days");
+		assertThat(row.getCreatedAt()).isEqualTo(IMPORT_DATE);
 	}
 
 	@Test
 	void toInfoEntity_nullDegrees_returnsEmptyList() {
 		final var content = new EducationInfo().identifier("i.id.123").degrees(null);
-		final var row = infosMapper.toInfoEntities(List.of(new EducationInfoResponse().content(content))).getFirst();
+		final var row = infosMapper.toInfoEntities(List.of(new EducationInfoResponse().content(content)), IMPORT_DATE).getFirst();
 		assertThat(row.getDegree()).isEmpty();
 	}
 
 	@Test
 	void toInfoEntities_nullTest() {
 		final List<EducationInfoResponse> infos = null;
-		final var result = infosMapper.toInfoEntities(infos);
+		final var result = infosMapper.toInfoEntities(infos, IMPORT_DATE);
 		assertThat(result).isEmpty();
 	}
 
 	@Test
 	void toInfoEntities_nullContentTest() {
 		final var infos = List.of(new EducationInfoResponse().content(null));
-		final var result = infosMapper.toInfoEntities(infos);
+		final var result = infosMapper.toInfoEntities(infos, IMPORT_DATE);
 		assertThat(result).isEmpty();
 	}
 
@@ -138,7 +141,7 @@ class EducationInfosMapperTest {
 	void toInfoEntities_nullElementTest() {
 		final var infos = new ArrayList<EducationInfoResponse>();
 		infos.add(null);
-		final var result = infosMapper.toInfoEntities(infos);
+		final var result = infosMapper.toInfoEntities(infos, IMPORT_DATE);
 		assertThat(result).isEmpty();
 	}
 
@@ -153,7 +156,7 @@ class EducationInfosMapperTest {
 				.credits(10.0)
 				.system(new CCredits().code(CreditsCode.UNKNOWN_DEFAULT_OPEN_API)));
 
-		final var row = infosMapper.toInfoEntities(List.of(new EducationInfoResponse().content(content))).getFirst();
+		final var row = infosMapper.toInfoEntities(List.of(new EducationInfoResponse().content(content)), IMPORT_DATE).getFirst();
 
 		assertThat(row.getDurationUnit()).isNull();
 		assertThat(row.getCreditType()).isNull();
