@@ -31,9 +31,9 @@ class EducationEventEntityTest {
 		MatcherAssert.assertThat(EducationEventEntity.class, allOf(
 			hasValidBeanConstructor(),
 			hasValidGettersAndSetters(),
-			hasValidBeanHashCodeExcluding("educationInfo", "educationProvider"),
-			hasValidBeanEqualsExcluding("educationInfo", "educationProvider"),
-			hasValidBeanToStringExcluding("educationInfo", "educationProvider")));
+			hasValidBeanHashCodeExcluding("educationInfo"),
+			hasValidBeanEqualsExcluding("educationInfo"),
+			hasValidBeanToStringExcluding("educationInfo")));
 	}
 
 	@Test
