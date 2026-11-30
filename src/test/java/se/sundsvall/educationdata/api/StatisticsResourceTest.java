@@ -150,4 +150,20 @@ class StatisticsResourceTest {
 
 		verify(statisticsService).getStatisticsByParameters(parameters, null);
 	}
+
+	@Test
+	void getStatisticsKeepsCommaInCategory() {
+		final var parameters = StatisticsParameters.builder()
+			.withStartDate(LocalDate.of(2026, Month.MAY, 1))
+			.withEndDate(LocalDate.of(2026, Month.NOVEMBER, 1))
+			.withCategories(List.of("Ekonomi, marknadsföring och administration"))
+			.build();
+
+		webTestClient.get()
+			.uri("/2281/statistics?startDate=2026-05-01&endDate=2026-11-01&categories={category}", "Ekonomi, marknadsföring och administration")
+			.exchange()
+			.expectStatus().isOk();
+
+		verify(statisticsService).getStatisticsByParameters(parameters, null);
+	}
 }

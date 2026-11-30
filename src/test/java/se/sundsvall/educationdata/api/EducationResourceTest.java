@@ -17,6 +17,7 @@ import se.sundsvall.educationdata.service.EducationService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
@@ -75,6 +76,45 @@ class EducationResourceTest {
 
 		assertThat(response).isNotNull();
 		assertThat(response.getEducations()).isEmpty();
+	}
+
+	@Test
+	void searchKeepsCommaInProvider() {
+		final var parameters = EducationParameters.builder()
+			.withProvider(List.of("Folkuniversitetet, Sundsvall"))
+			.build();
+
+		webTestClient.get().uri("/2281/educations?provider={provider}", "Folkuniversitetet, Sundsvall")
+			.exchange()
+			.expectStatus().isOk();
+
+		verify(educationService).find(parameters, null);
+	}
+
+	@Test
+	void searchWithSeveralProviders() {
+		final var parameters = EducationParameters.builder()
+			.withProvider(List.of("Mittuniversitetet", "Testanordnare AB"))
+			.build();
+
+		webTestClient.get().uri("/2281/educations?provider={first}&provider={second}", "Mittuniversitetet", "Testanordnare AB")
+			.exchange()
+			.expectStatus().isOk();
+
+		verify(educationService).find(parameters, null);
+	}
+
+	@Test
+	void searchKeepsCommaInCategory() {
+		final var parameters = EducationParameters.builder()
+			.withCategories(List.of("Ekonomi, marknadsföring och administration"))
+			.build();
+
+		webTestClient.get().uri("/2281/educations?categories={category}", "Ekonomi, marknadsföring och administration")
+			.exchange()
+			.expectStatus().isOk();
+
+		verify(educationService).find(parameters, null);
 	}
 
 	@Test

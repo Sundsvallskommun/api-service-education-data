@@ -10,9 +10,12 @@ import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -44,6 +47,17 @@ class EducationResource {
 
 	public EducationResource(EducationService educationService) {
 		this.educationService = educationService;
+	}
+
+	/**
+	 * Spring splits a single list value on commas (?provider=A,B becomes [A, B]).
+	 * These fields contain names that can include commas, e.g. "Folkuniversitetet, Sundsvall",
+	 * so splitting is turned off for them. Several values are sent as ?provider=A&provider=B.
+	 */
+	@InitBinder
+	void initBinder(final WebDataBinder binder) {
+		List.of("provider", "categories", "directions")
+			.forEach(field -> binder.registerCustomEditor(List.class, field, new CustomCollectionEditor(List.class)));
 	}
 
 	@GetMapping(produces = APPLICATION_JSON_VALUE)

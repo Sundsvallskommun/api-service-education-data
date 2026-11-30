@@ -10,9 +10,12 @@ import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -42,6 +45,16 @@ public class StatisticsResource {
 
 	public StatisticsResource(StatisticsService statisticsService) {
 		this.statisticsService = statisticsService;
+	}
+
+	/**
+	 * Spring splits a single list value on commas. Category and direction names can include commas,
+	 * e.g. "Ekonomi, marknadsföring och administration", so splitting is turned off for them.
+	 */
+	@InitBinder
+	void initBinder(final WebDataBinder binder) {
+		List.of("categories", "directions")
+			.forEach(field -> binder.registerCustomEditor(List.class, field, new CustomCollectionEditor(List.class)));
 	}
 
 	@GetMapping(produces = APPLICATION_JSON_VALUE)
