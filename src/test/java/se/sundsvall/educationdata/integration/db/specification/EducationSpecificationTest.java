@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
@@ -290,5 +291,15 @@ class EducationSpecificationTest {
 			.map(EducationEventEntity::getEducationEventId)
 			.toList();
 		assertThat(result).containsExactlyInAnyOrder("e.3", "e.7");
+	}
+
+	@Test
+	void creditsSortsThroughJoinAndKeepsEventsWithoutInfo() {
+		final var result = educationEventEntityRepository.findAll(withCreated(TODAY),
+			Sort.by(Sort.Direction.DESC, "educationInfo.credits").and(Sort.by("educationEventId")))
+			.stream().map(EducationEventEntity::getEducationEventId)
+			.toList();
+
+		assertThat(result).containsExactly("e.10", "e.2", "e.1", "e.5", "e.6", "e.8", "e.3", "e.7");
 	}
 }

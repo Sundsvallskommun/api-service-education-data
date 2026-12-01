@@ -15,6 +15,7 @@ import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.educationdata.api.model.Education;
 import se.sundsvall.educationdata.api.model.EducationParameters;
 import se.sundsvall.educationdata.api.model.PagedEducationResponse;
+import se.sundsvall.educationdata.api.validation.SortField;
 import se.sundsvall.educationdata.integration.db.EducationEventEntityRepository;
 import se.sundsvall.educationdata.integration.db.EducationInfoEntityRepository;
 import se.sundsvall.educationdata.integration.db.EducationProviderEntityRepository;
@@ -89,7 +90,7 @@ public class EducationService {
 
 	public PagedEducationResponse find(EducationParameters parameters, LocalDate date) {
 		date = defaultLatestDateIfNull(date);
-		final var pageable = PageRequest.of(parameters.getPage() - 1, parameters.getLimit(), parameters.sort());
+		final var pageable = PageRequest.of(parameters.getPage() - 1, parameters.getLimit(), toSort(parameters.sort()));
 		final var specification = EducationSpecification.createSpecification(parameters, date);
 		final var result = educationEventEntityRepository.findAll(specification, pageable);
 		final var infosById = getInfos(result.getContent(), date);
@@ -187,6 +188,14 @@ public class EducationService {
 			return null;
 		}
 		return gyCategoryByProgramCode.get(info.getCode().substring(0, 2));
+	}
+
+	private static Sort toSort(final Sort requested) {
+		return Sort.by(requested.stream()
+			.map(order -> order.withProperty(SortField.fromValue(order.getProperty())
+				.map(SortField::getProperty)
+				.orElse(order.getProperty())))
+			.toList());
 	}
 
 	private LocalDate defaultLatestDateIfNull(LocalDate date) {

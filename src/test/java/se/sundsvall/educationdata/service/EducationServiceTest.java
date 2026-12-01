@@ -168,6 +168,20 @@ class EducationServiceTest {
 	}
 
 	@Test
+	void findWithSortByOnInfoField() {
+		final var parameters = new EducationParameters();
+		parameters.setSortBy(List.of("title", "startDate"));
+		final var page = new PageImpl<EducationEventEntity>(List.of());
+
+		when(educationEventEntityRepository.findLatestImportDate()).thenReturn(LATEST_IMPORT_DATE);
+		when(educationEventEntityRepository.findAll(any(Specification.class), any(PageRequest.class))).thenReturn(page);
+
+		educationService.find(parameters, null);
+
+		verify(educationEventEntityRepository).findAll(any(Specification.class), eq(PageRequest.of(0, parameters.getLimit(), Sort.by("educationInfo.title", "startDate"))));
+	}
+
+	@Test
 	void findFilterValuesForLectureType() {
 		when(educationEventEntityRepository.findLatestImportDate()).thenReturn(LATEST_IMPORT_DATE);
 		when(educationEventEntityRepository.findDistinctByCreatedAt(

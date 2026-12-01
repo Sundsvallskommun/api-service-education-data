@@ -13,15 +13,14 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import se.sundsvall.dept44.common.validators.annotation.ValidMunicipalityId;
 import se.sundsvall.dept44.models.api.paging.AbstractParameterPagingAndSortingBase;
-import se.sundsvall.dept44.models.api.paging.validation.ValidSortByProperty;
-import se.sundsvall.educationdata.integration.db.model.EducationEventEntity;
+import se.sundsvall.educationdata.api.validation.ValidSortBy;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder(setterPrefix = "with")
-@ValidSortByProperty(EducationEventEntity.class)
+@ValidSortBy
 public class EducationParameters extends AbstractParameterPagingAndSortingBase {
 
 	@Schema(description = "Education event ID", examples = "e.2281.12345678")
