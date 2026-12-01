@@ -15,7 +15,15 @@
 			"credits": 100.0,
 			"creditType": "vp",
 			"eligibility": "Grundläggande behörighet",
-			"degree": []
+			"degree": [],
+			"categories": [
+				"Ekonomi",
+				"Teknik"
+			],
+			"directions": [
+				"El och energi",
+				"Redovisning"
+			]
 		},
 		{
 			"id": "e.5",
@@ -31,7 +39,9 @@
 			"credits": 100.0,
 			"creditType": "vp",
 			"eligibility": "Grundläggande behörighet",
-			"degree": []
+			"degree": [],
+			"categories": [],
+			"directions": []
 		}
 	],
 	"_meta": {

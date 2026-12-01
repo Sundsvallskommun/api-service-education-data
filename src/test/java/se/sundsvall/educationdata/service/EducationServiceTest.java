@@ -22,6 +22,7 @@ import se.sundsvall.educationdata.api.model.PagedEducationResponse;
 import se.sundsvall.educationdata.integration.db.EducationEventEntityRepository;
 import se.sundsvall.educationdata.integration.db.EducationInfoEntityRepository;
 import se.sundsvall.educationdata.integration.db.EducationProviderEntityRepository;
+import se.sundsvall.educationdata.integration.db.EventCategoryRepository;
 import se.sundsvall.educationdata.integration.db.GyProgramCategoryRepository;
 import se.sundsvall.educationdata.integration.db.ReferenceCategoryRepository;
 import se.sundsvall.educationdata.integration.db.model.EducationEventEntity;
@@ -30,6 +31,7 @@ import se.sundsvall.educationdata.integration.db.model.EducationProviderEntity;
 import se.sundsvall.educationdata.integration.db.model.GyProgramCategoryEntity;
 import se.sundsvall.educationdata.integration.db.model.projection.CategoryProjection;
 import se.sundsvall.educationdata.integration.db.model.projection.DirectionProjection;
+import se.sundsvall.educationdata.integration.db.model.projection.EventCategoryProjection;
 import se.sundsvall.educationdata.integration.db.model.projection.LanguageOfInstructionsProjection;
 import se.sundsvall.educationdata.integration.db.model.projection.LectureTypeProjection;
 import se.sundsvall.educationdata.integration.db.model.projection.SchoolTypeProjection;
@@ -66,6 +68,9 @@ class EducationServiceTest {
 	private GyProgramCategoryRepository gyProgramCategoryRepository;
 
 	@Mock
+	private EventCategoryRepository eventCategoryRepository;
+
+	@Mock
 	private EducationMapper educationMapper;
 
 	@InjectMocks
@@ -75,6 +80,7 @@ class EducationServiceTest {
 	private static final String INFO_ID = "i.123";
 	private static final String PROVIDER_ID = "p.123";
 	private static final LocalDate LATEST_IMPORT_DATE = LocalDate.of(2026, Month.JUNE, 7);
+	private static final EducationCategories EMPTY_LIST_OF_CATEGORIES = new EducationCategories(List.of(), List.of());
 
 	@Test
 	void findByEducationIdLatestImportWhenNullDate() {
@@ -87,7 +93,7 @@ class EducationServiceTest {
 		when(educationEventEntityRepository.findByEducationEventIdAndCreatedAt(EVENT_ID, LATEST_IMPORT_DATE)).thenReturn(Optional.of(event));
 		when(educationInfoEntityRepository.findByEducationInfoIdAndCreatedAt(INFO_ID, LATEST_IMPORT_DATE)).thenReturn(Optional.of(info));
 		when(educationProviderEntityRepository.findByEducationProviderIdAndCreatedAt(PROVIDER_ID, LATEST_IMPORT_DATE)).thenReturn(Optional.of(provider));
-		when(educationMapper.toEducation(event, info, provider)).thenReturn(education);
+		when(educationMapper.toEducation(event, info, provider, EMPTY_LIST_OF_CATEGORIES)).thenReturn(education);
 
 		final var result = educationService.findEducationById(EVENT_ID, null);
 
@@ -117,7 +123,7 @@ class EducationServiceTest {
 
 		educationService.findEducationById(EVENT_ID, null);
 
-		verify(educationMapper).toEducation(event, null, null);
+		verify(educationMapper).toEducation(event, null, null, EMPTY_LIST_OF_CATEGORIES);
 	}
 
 	@Test
@@ -135,7 +141,7 @@ class EducationServiceTest {
 		verify(educationEventEntityRepository).findByEducationEventIdAndCreatedAt(EVENT_ID, specificDate);
 		verify(educationEventEntityRepository, never()).findLatestImportDate();
 		verify(educationInfoEntityRepository).findByEducationInfoIdAndCreatedAt(INFO_ID, specificDate);
-		verify(educationMapper).toEducation(event, null, null);
+		verify(educationMapper).toEducation(event, null, null, EMPTY_LIST_OF_CATEGORIES);
 	}
 
 	@Test
@@ -153,12 +159,12 @@ class EducationServiceTest {
 			.thenReturn(List.of(EducationInfoEntity.builder().withEducationInfoId(INFO_ID).build()));
 		when(educationProviderEntityRepository.findByEducationProviderIdInAndCreatedAt(Set.of(PROVIDER_ID), LATEST_IMPORT_DATE))
 			.thenReturn(List.of(provider));
-		when(educationMapper.toPagedEducationResponse(any(), any(), any())).thenReturn(PagedEducationResponse.builder().build());
+		when(educationMapper.toPagedEducationResponse(any(), any(), any(), any())).thenReturn(PagedEducationResponse.builder().build());
 
 		educationService.find(parameters, null);
 
 		verify(educationInfoEntityRepository).findByEducationInfoIdInAndCreatedAt(Set.of(INFO_ID), LATEST_IMPORT_DATE);
-		verify(educationMapper).toPagedEducationResponse(page, Map.of(INFO_ID, info), Map.of(PROVIDER_ID, provider));
+		verify(educationMapper).toPagedEducationResponse(page, Map.of(INFO_ID, info), Map.of(PROVIDER_ID, provider), Map.of(EVENT_ID, EMPTY_LIST_OF_CATEGORIES));
 	}
 
 	@Test
@@ -243,6 +249,49 @@ class EducationServiceTest {
 	void findFilterValuesNonExistentCase() {
 		when(educationEventEntityRepository.findLatestImportDate()).thenReturn(LATEST_IMPORT_DATE);
 		assertThat(educationService.findFilterValues("nonsense", null)).isEmpty();
+	}
+
+	@Test
+	void findAddsCategoriesAndDirections() {
+		final var parameters = new EducationParameters();
+		final var event = EducationEventEntity.builder().withEducationEventId("e.1").withEducationInfoId("i.1").withCreatedAt(LATEST_IMPORT_DATE).build();
+		final var gyEvent = EducationEventEntity.builder().withEducationEventId("e.gy").withEducationInfoId("i.gy").withCreatedAt(LATEST_IMPORT_DATE).build();
+		final var gyInfo = EducationInfoEntity.builder().withEducationInfoId("i.gy").withSchoolType("GY").withCode("BA25").build();
+		final var page = new PageImpl<>(List.of(event, gyEvent));
+
+		when(educationEventEntityRepository.findLatestImportDate()).thenReturn(LATEST_IMPORT_DATE);
+		when(educationEventEntityRepository.findAll(any(Specification.class), any(PageRequest.class))).thenReturn(page);
+		when(educationInfoEntityRepository.findByEducationInfoIdInAndCreatedAt(Set.of("i.1", "i.gy"), LATEST_IMPORT_DATE)).thenReturn(List.of(gyInfo));
+		when(eventCategoryRepository.findCategoriesByEducationEventIds(Set.of("e.1", "e.gy"))).thenReturn(List.of(
+			categoryRow("e.1", "Teknik", "El och energi"),
+			categoryRow("e.1", "Ekonomi", "Redovisning")));
+		when(gyProgramCategoryRepository.findAll()).thenReturn(List.of(
+			GyProgramCategoryEntity.builder().withProgramCode("BA").withCategory("Bygg och anläggning").build()));
+
+		educationService.find(parameters, null);
+
+		verify(educationMapper).toPagedEducationResponse(eq(page), any(), any(), eq(Map.of(
+			"e.1", new EducationCategories(List.of("Ekonomi", "Teknik"), List.of("El och energi", "Redovisning")),
+			"e.gy", new EducationCategories(List.of("Bygg och anläggning"), List.of()))));
+	}
+
+	private static EventCategoryProjection categoryRow(final String eventId, final String category, final String direction) {
+		return new EventCategoryProjection() {
+			@Override
+			public String getEducationEventId() {
+				return eventId;
+			}
+
+			@Override
+			public String getCategoryName() {
+				return category;
+			}
+
+			@Override
+			public String getDirectionName() {
+				return direction;
+			}
+		};
 	}
 
 }

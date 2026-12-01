@@ -1,5 +1,6 @@
 package se.sundsvall.educationdata.service.mapper;
 
+import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
@@ -9,13 +10,14 @@ import se.sundsvall.educationdata.api.model.PagedEducationResponse;
 import se.sundsvall.educationdata.integration.db.model.EducationEventEntity;
 import se.sundsvall.educationdata.integration.db.model.EducationInfoEntity;
 import se.sundsvall.educationdata.integration.db.model.EducationProviderEntity;
+import se.sundsvall.educationdata.service.EducationCategories;
 
 import static java.util.Optional.ofNullable;
 
 @Component
 public class EducationMapper {
 
-	public Education toEducation(final EducationEventEntity educationEvent, final EducationInfoEntity educationInfo, final EducationProviderEntity educationProvider) {
+	public Education toEducation(final EducationEventEntity educationEvent, final EducationInfoEntity educationInfo, final EducationProviderEntity educationProvider, final EducationCategories categories) {
 		final var builder = Education.builder()
 			.withId(educationEvent.getEducationEventId())
 			.withEventTitle(educationEvent.getTitle())
@@ -36,7 +38,9 @@ public class EducationMapper {
 			.withEarliestApplication(educationEvent.getApplicationDateStart())
 			.withLatestApplication(educationEvent.getApplicationDateEnd())
 			.withApplicationUrl(educationEvent.getApplicationUrl())
-			.withCancelled(educationEvent.getCancelled());
+			.withCancelled(educationEvent.getCancelled())
+			.withCategories(ofNullable(categories).map(EducationCategories::categories).orElse(List.of()))
+			.withDirections(ofNullable(categories).map(EducationCategories::directions).orElse(List.of()));
 
 		if (educationInfo != null) {
 			builder.withCode(educationInfo.getCode())
@@ -63,12 +67,13 @@ public class EducationMapper {
 	}
 
 	public PagedEducationResponse toPagedEducationResponse(
-		final Page<EducationEventEntity> page, final Map<String, EducationInfoEntity> infosById, final Map<String, EducationProviderEntity> providersById) {
+		final Page<EducationEventEntity> page, final Map<String, EducationInfoEntity> infosById, final Map<String, EducationProviderEntity> providersById, final Map<String, EducationCategories> categoriesByEventId) {
 		return PagedEducationResponse.builder()
 			.withEducations(page.getContent().stream()
 				.map(event -> toEducation(event,
 					ofNullable(event.getEducationInfoId()).map(infosById::get).orElse(null),
-					ofNullable(event.getEducationProviderId()).map(providersById::get).orElse(null))).toList()).withMetaData(PagingAndSortingMetaData.create()
+					ofNullable(event.getEducationProviderId()).map(providersById::get).orElse(null),
+					categoriesByEventId.get(event.getEducationEventId()))).toList()).withMetaData(PagingAndSortingMetaData.create()
 						.withPageData(page))
 			.build();
 	}

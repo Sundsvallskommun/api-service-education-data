@@ -43,6 +43,12 @@ public class Education {
 	@Schema(description = "Study site as described by the provider", examples = "Campus")
 	private String studySite;
 
+	@Schema(description = "Categories the education belongs to", examples = "Ekonomi, marknadsföring och administration")
+	private List<String> categories;
+
+	@Schema(description = "Directions (subcategories) the education belongs to", examples = "Redovisning")
+	private List<String> directions;
+
 	@Schema(description = "Municipality ID", examples = "2281")
 	private String municipalityId;
 

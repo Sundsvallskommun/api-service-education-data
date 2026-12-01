@@ -15,7 +15,15 @@
 			"credits": 100.0,
 			"creditType": "vp",
 			"eligibility": "Grundläggande behörighet",
-			"degree": []
+			"degree": [],
+			"categories": [
+				"Ekonomi",
+				"Teknik"
+			],
+			"directions": [
+				"El och energi",
+				"Redovisning"
+			]
 		},
 		{
 			"id": "e.10",
@@ -31,7 +39,11 @@
 			"educationType": "program",
 			"credits": 2500.0,
 			"creditType": "gyp",
-			"degree": []
+			"degree": [],
+			"categories": [
+				"Bygg och anläggning"
+			],
+			"directions": []
 		}
 	],
 	"_meta": {

@@ -18,6 +18,7 @@ import se.sundsvall.educationdata.api.model.PagedEducationResponse;
 import se.sundsvall.educationdata.integration.db.EducationEventEntityRepository;
 import se.sundsvall.educationdata.integration.db.EducationInfoEntityRepository;
 import se.sundsvall.educationdata.integration.db.EducationProviderEntityRepository;
+import se.sundsvall.educationdata.integration.db.EventCategoryRepository;
 import se.sundsvall.educationdata.integration.db.GyProgramCategoryRepository;
 import se.sundsvall.educationdata.integration.db.ReferenceCategoryRepository;
 import se.sundsvall.educationdata.integration.db.model.EducationEventEntity;
@@ -27,6 +28,7 @@ import se.sundsvall.educationdata.integration.db.model.EducationProviderEntity;
 import se.sundsvall.educationdata.integration.db.model.GyProgramCategoryEntity;
 import se.sundsvall.educationdata.integration.db.model.projection.CategoryProjection;
 import se.sundsvall.educationdata.integration.db.model.projection.DirectionProjection;
+import se.sundsvall.educationdata.integration.db.model.projection.EventCategoryProjection;
 import se.sundsvall.educationdata.integration.db.model.projection.LanguageOfInstructionsProjection;
 import se.sundsvall.educationdata.integration.db.model.projection.LectureTypeProjection;
 import se.sundsvall.educationdata.integration.db.model.projection.SchoolTypeProjection;
@@ -54,19 +56,21 @@ public class EducationService {
 	private final EducationProviderEntityRepository educationProviderEntityRepository;
 	private final ReferenceCategoryRepository referenceCategoryRepository;
 	private final GyProgramCategoryRepository gyProgramCategoryRepository;
+	private final EventCategoryRepository eventCategoryRepository;
 	private final EducationMapper educationMapper;
 
 	private static final String EDUCATION_NOT_FOUND = "Education with id '%s' not found for import date '%s'";
 	private static final String STUDY_LOCATION = "studyLocation";
 
 	public EducationService(EducationEventEntityRepository educationEventEntityRepository, EducationInfoEntityRepository educationInfoEntityRepository, EducationProviderEntityRepository educationProviderEntityRepository,
-		ReferenceCategoryRepository referenceCategoryRepository,
-		GyProgramCategoryRepository gyProgramCategoryRepository, EducationMapper educationMapper) {
+		ReferenceCategoryRepository referenceCategoryRepository, GyProgramCategoryRepository gyProgramCategoryRepository, EventCategoryRepository eventCategoryRepository,
+		EducationMapper educationMapper) {
 		this.educationEventEntityRepository = educationEventEntityRepository;
 		this.educationInfoEntityRepository = educationInfoEntityRepository;
 		this.educationProviderEntityRepository = educationProviderEntityRepository;
 		this.referenceCategoryRepository = referenceCategoryRepository;
 		this.gyProgramCategoryRepository = gyProgramCategoryRepository;
+		this.eventCategoryRepository = eventCategoryRepository;
 		this.educationMapper = educationMapper;
 	}
 
@@ -78,7 +82,9 @@ public class EducationService {
 			.flatMap(infoId -> educationInfoEntityRepository.findByEducationInfoIdAndCreatedAt(infoId, event.getCreatedAt())).orElse(null);
 		final var provider = Optional.ofNullable(event.getEducationProviderId())
 			.flatMap(providerId -> educationProviderEntityRepository.findByEducationProviderIdAndCreatedAt(providerId, event.getCreatedAt())).orElse(null);
-		return educationMapper.toEducation(event, info, provider);
+		final var infosById = Optional.ofNullable(info).map(found -> Map.of(found.getEducationInfoId(), found)).orElse(Map.of());
+		final var categories = getCategories(List.of(event), infosById).get(educationEventId);
+		return educationMapper.toEducation(event, info, provider, categories);
 	}
 
 	public PagedEducationResponse find(EducationParameters parameters, LocalDate date) {
@@ -86,7 +92,8 @@ public class EducationService {
 		final var pageable = PageRequest.of(parameters.getPage() - 1, parameters.getLimit(), parameters.sort());
 		final var specification = EducationSpecification.createSpecification(parameters, date);
 		final var result = educationEventEntityRepository.findAll(specification, pageable);
-		return educationMapper.toPagedEducationResponse(result, getInfos(result.getContent(), date), getProviders(result.getContent(), date));
+		final var infosById = getInfos(result.getContent(), date);
+		return educationMapper.toPagedEducationResponse(result, infosById, getProviders(result.getContent(), date), getCategories(result.getContent(), infosById));
 	}
 
 	private Map<String, EducationInfoEntity> getInfos(final List<EducationEventEntity> events, LocalDate date) {
@@ -141,6 +148,45 @@ public class EducationService {
 				.toList();
 			default -> List.of();
 		};
+	}
+
+	private Map<String, EducationCategories> getCategories(final List<EducationEventEntity> events, final Map<String, EducationInfoEntity> infosById) {
+		if (events.isEmpty()) {
+			return Map.of();
+		}
+		final var eventIds = events.stream().map(EducationEventEntity::getEducationEventId).collect(Collectors.toSet());
+		final var rowsByEventId = eventCategoryRepository.findCategoriesByEducationEventIds(eventIds).stream()
+			.collect(Collectors.groupingBy(EventCategoryProjection::getEducationEventId));
+		final var gyCategoryByProgramCode = gyProgramCategoryRepository.findAll().stream()
+			.filter(gy -> gy.getProgramCode() != null && gy.getCategory() != null)
+			.collect(toMap(GyProgramCategoryEntity::getProgramCode, GyProgramCategoryEntity::getCategory));
+
+		return events.stream()
+			.collect(toMap(EducationEventEntity::getEducationEventId, event -> toCategories(
+				rowsByEventId.getOrDefault(event.getEducationEventId(), List.of()),
+				toGyCategory(Optional.ofNullable(event.getEducationInfoId()).map(infosById::get).orElse(null), gyCategoryByProgramCode))));
+	}
+
+	private static EducationCategories toCategories(final List<EventCategoryProjection> rows, final String gyCategory) {
+		final var categories = Stream.concat(rows.stream().map(EventCategoryProjection::getCategoryName), Stream.ofNullable(gyCategory))
+			.filter(Objects::nonNull)
+			.distinct()
+			.sorted()
+			.toList();
+		final var directions = rows.stream()
+			.map(EventCategoryProjection::getDirectionName)
+			.filter(Objects::nonNull)
+			.distinct()
+			.sorted()
+			.toList();
+		return new EducationCategories(categories, directions);
+	}
+
+	private static String toGyCategory(final EducationInfoEntity info, final Map<String, String> gyCategoryByProgramCode) {
+		if (info == null || !"GY".equals(info.getSchoolType()) || info.getCode() == null || info.getCode().length() < 2) {
+			return null;
+		}
+		return gyCategoryByProgramCode.get(info.getCode().substring(0, 2));
 	}
 
 	private LocalDate defaultLatestDateIfNull(LocalDate date) {
