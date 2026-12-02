@@ -61,27 +61,26 @@ public class EducationInfosService {
 	}
 
 	@Transactional
-	public void createInfoEntitiesFromJson() {
-		final var today = LocalDate.now(ZoneId.systemDefault());
-		educationInfoEntityRepository.deleteByCreatedAt(today);
+	public void createInfoEntitiesFromJson(final LocalDate importDate) {
+		educationInfoEntityRepository.deleteByCreatedAt(importDate);
 		educationInfoEntityRepository.flush();
-		var jsonPageList = susaEducationInfoPageRepository.findAllByDateCollected(today);
-		var municipalityFilteredIds = educationEventEntityRepository.getDistinctEducationInfoIdByCreatedAt(today);
+		var jsonPageList = susaEducationInfoPageRepository.findAllByDateCollected(importDate);
+		var municipalityFilteredIds = educationEventEntityRepository.getDistinctEducationInfoIdByCreatedAt(importDate);
 
 		for (var page : jsonPageList) {
 
 			var json = Util.unzip(page.getJsonBody());
 			var response = objectMapper.readValue(json, EducationInfoListResponse.class);
-			saveFilteredInfos(response.getEducationInfos(), municipalityFilteredIds);
+			saveFilteredInfos(response.getEducationInfos(), municipalityFilteredIds, importDate);
 		}
 	}
 
-	public void saveFilteredInfos(List<EducationInfoResponse> infos, Set<String> filteredIds) {
+	public void saveFilteredInfos(final List<EducationInfoResponse> infos, final Set<String> filteredIds, final LocalDate importDate) {
 		var filtered = infos.stream()
 			.filter(info -> nonNull(info.getContent()))
 			.filter(info -> filteredIds.contains(info.getContent().getIdentifier()))
 			.toList();
 
-		educationInfoEntityRepository.saveAll(educationInfosMapper.toInfoEntities(filtered));
+		educationInfoEntityRepository.saveAll(educationInfosMapper.toInfoEntities(filtered, importDate));
 	}
 }

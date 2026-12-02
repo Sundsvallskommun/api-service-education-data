@@ -65,7 +65,8 @@ public interface EducationSpecification {
 			withCreditType(parameters.getCreditType()),
 			withCode(parameters.getCode()),
 			withDescription(parameters.getDescription()),
-			withFreeSearch(parameters.getSearch()));
+			withFreeSearch(parameters.getSearch()),
+			withProvider(parameters.getProvider()));
 	}
 
 	static Specification<EducationEventEntity> withInfoTitle(final String infoTitle) {
@@ -178,6 +179,10 @@ public interface EducationSpecification {
 
 	static Specification<EducationEventEntity> withDirections(List<String> categories) {
 		return SpecificationBuilder.buildDirectionFilter(categories);
+	}
+
+	static Specification<EducationEventEntity> withProvider(final List<String> provider) {
+		return SpecificationBuilder.buildProviderNameFilter(provider);
 	}
 
 	private static LocalDateTime endOfDay(final LocalDate date) {

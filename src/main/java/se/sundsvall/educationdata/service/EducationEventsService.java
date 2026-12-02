@@ -70,20 +70,19 @@ public class EducationEventsService {
 	}
 
 	@Transactional
-	public void createEventEntitiesFromJson() {
-		final var today = LocalDate.now(ZoneId.systemDefault());
-		educationEventEntityRepository.deleteByCreatedAt(today);
+	public void createEventEntitiesFromJson(final LocalDate importDate) {
+		educationEventEntityRepository.deleteByCreatedAt(importDate);
 		educationEventEntityRepository.flush();
 
-		final var providerAddresses = getProviderVisitAddresses(today, municipalityIdWhitelist);
-		var jsonPageList = susaEducationEventPageRepository.findAllByDateCollected(today);
+		final var providerAddresses = getProviderVisitAddresses(importDate, municipalityIdWhitelist);
+		var jsonPageList = susaEducationEventPageRepository.findAllByDateCollected(importDate);
 
 		for (var page : jsonPageList) {
 
 			var json = Util.unzip(page.getJsonBody());
 			var response = objectMapper.readValue(json, EducationEventListResponse.class);
 			var events = getMunicipalityFilteredEvents(response.getEducationEvents(), municipalityIdWhitelist, providerAddresses);
-			educationEventEntityRepository.saveAll(educationEventsMapper.toEventEntities(events, municipalityIdWhitelist));
+			educationEventEntityRepository.saveAll(educationEventsMapper.toEventEntities(events, municipalityIdWhitelist, importDate));
 		}
 	}
 

@@ -12,6 +12,8 @@ import org.springframework.data.jpa.domain.Specification;
 import se.sundsvall.educationdata.integration.db.model.EducationEventEntity;
 import se.sundsvall.educationdata.integration.db.model.EducationEventEntity_;
 import se.sundsvall.educationdata.integration.db.model.EducationInfoEntity_;
+import se.sundsvall.educationdata.integration.db.model.EducationProviderEntity;
+import se.sundsvall.educationdata.integration.db.model.EducationProviderEntity_;
 import se.sundsvall.educationdata.integration.db.model.EventCategoryEntity;
 import se.sundsvall.educationdata.integration.db.model.EventCategoryEntity_;
 import se.sundsvall.educationdata.integration.db.model.GyProgramCategoryEntity;
@@ -218,6 +220,25 @@ public class SpecificationBuilder {
 					cb.lower(
 						referenceCategory.get(ReferenceCategoryEntity_.CATEGORY_NAME)).in(normalizedCategories));
 			return entity.get(EducationEventEntity_.EDUCATION_EVENT_ID).in(sub);
+		};
+	}
+
+	public static Specification<EducationEventEntity> buildProviderNameFilter(final List<String> names) {
+		return (entity, cq, cb) -> {
+			if (isEmpty(names)) {
+				return cb.and();
+			}
+			final var sub = cq.subquery(String.class);
+			final var provider = sub.from(EducationProviderEntity.class);
+			sub.select(provider.get(EducationProviderEntity_.EDUCATION_PROVIDER_ID))
+				.where(
+					cb.equal(provider.get(EducationProviderEntity_.EDUCATION_PROVIDER_ID), entity.get(EducationEventEntity_.EDUCATION_PROVIDER_ID)),
+					cb.equal(provider.get(EducationProviderEntity_.CREATED_AT), entity.get(EducationEventEntity_.CREATED_AT)),
+					cb.lower(provider.get(EducationProviderEntity_.NAME)).in(names.stream()
+						.map(name -> name.strip().toLowerCase())
+						.distinct()
+						.toList()));
+			return cb.exists(sub);
 		};
 	}
 

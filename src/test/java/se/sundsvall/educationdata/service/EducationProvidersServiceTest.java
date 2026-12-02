@@ -4,6 +4,7 @@ import generated.se.sundsvall.susanavet.EducationProvider;
 import generated.se.sundsvall.susanavet.EducationProviderListResponse;
 import generated.se.sundsvall.susanavet.EducationProviderResponse;
 import java.time.LocalDate;
+import java.time.Month;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -56,6 +57,8 @@ class EducationProvidersServiceTest {
 
 	@InjectMocks
 	private EducationProvidersService educationProvidersService;
+
+	private static final LocalDate IMPORT_DATE = LocalDate.of(2026, Month.JUNE, 7);
 
 	@Test
 	void saveAllPagesProviderJsonTableTest_successful() {
@@ -111,34 +114,32 @@ class EducationProvidersServiceTest {
 
 	@Test
 	void createProviderEntitiesFromJsonTest() {
-		final var today = LocalDate.now();
 		final var page = SusaEducationProviderPageEntity.builder().withJsonBody(Util.zip("json".getBytes())).build();
 		final var used = new EducationProviderResponse().content(new EducationProvider().identifier("p.used"));
 		final var unused = new EducationProviderResponse().content(new EducationProvider().identifier("p.unused"));
 		final var response = new EducationProviderListResponse().educationProviders(List.of(used, unused));
 		final var entities = List.of(new EducationProviderEntity());
 
-		when(educationEventEntityRepository.findDistinctEducationProviderIdByCreatedAt(today)).thenReturn(Set.of("p.used"));
-		when(susaEducationProviderPageRepository.findAllByDateCollected(today)).thenReturn(List.of(page));
+		when(educationEventEntityRepository.findDistinctEducationProviderIdByCreatedAt(IMPORT_DATE)).thenReturn(Set.of("p.used"));
+		when(susaEducationProviderPageRepository.findAllByDateCollected(IMPORT_DATE)).thenReturn(List.of(page));
 		when(objectMapper.readValue(any(byte[].class), eq(EducationProviderListResponse.class))).thenReturn(response);
-		when(educationProvidersMapper.toProviderEntities(List.of(used))).thenReturn(entities);
+		when(educationProvidersMapper.toProviderEntities(List.of(used), IMPORT_DATE)).thenReturn(entities);
 
-		educationProvidersService.createProviderEntitiesFromJson();
+		educationProvidersService.createProviderEntitiesFromJson(IMPORT_DATE);
 
 		final var inOrder = Mockito.inOrder(educationProviderEntityRepository);
-		inOrder.verify(educationProviderEntityRepository).deleteByCreatedAt(today);
+		inOrder.verify(educationProviderEntityRepository).deleteByCreatedAt(IMPORT_DATE);
 		inOrder.verify(educationProviderEntityRepository).flush();
 		inOrder.verify(educationProviderEntityRepository).saveAll(entities);
 	}
 
 	@Test
 	void createProviderEntitiesFromJson_noPages() {
-		final var today = LocalDate.now();
-		when(susaEducationProviderPageRepository.findAllByDateCollected(today)).thenReturn(List.of());
+		when(susaEducationProviderPageRepository.findAllByDateCollected(IMPORT_DATE)).thenReturn(List.of());
 
-		educationProvidersService.createProviderEntitiesFromJson();
+		educationProvidersService.createProviderEntitiesFromJson(IMPORT_DATE);
 
-		verify(educationProviderEntityRepository).deleteByCreatedAt(today);
+		verify(educationProviderEntityRepository).deleteByCreatedAt(IMPORT_DATE);
 		verify(educationProviderEntityRepository).flush();
 		verify(educationProviderEntityRepository, never()).saveAll(any());
 		verifyNoInteractions(educationProvidersMapper, objectMapper);
@@ -151,18 +152,18 @@ class EducationProvidersServiceTest {
 		final var nullContent = new EducationProviderResponse().content(null);
 		final var entities = List.of(new EducationProviderEntity());
 
-		when(educationProvidersMapper.toProviderEntities(List.of(used))).thenReturn(entities);
+		when(educationProvidersMapper.toProviderEntities(List.of(used), IMPORT_DATE)).thenReturn(entities);
 
-		educationProvidersService.saveFilteredProviders(List.of(used, unused, nullContent), Set.of("p.used"));
+		educationProvidersService.saveFilteredProviders(List.of(used, unused, nullContent), Set.of("p.used"), IMPORT_DATE);
 
 		verify(educationProviderEntityRepository).saveAll(entities);
 	}
 
 	@Test
 	void saveFilteredProviders_nullProviders() {
-		when(educationProvidersMapper.toProviderEntities(List.of())).thenReturn(List.of());
+		when(educationProvidersMapper.toProviderEntities(List.of(), IMPORT_DATE)).thenReturn(List.of());
 
-		educationProvidersService.saveFilteredProviders(null, Set.of());
+		educationProvidersService.saveFilteredProviders(null, Set.of(), IMPORT_DATE);
 
 		verify(educationProviderEntityRepository).saveAll(List.of());
 	}

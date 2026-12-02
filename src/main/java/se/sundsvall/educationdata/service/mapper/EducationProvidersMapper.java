@@ -29,16 +29,16 @@ public class EducationProvidersMapper {
 			.build();
 	}
 
-	public List<EducationProviderEntity> toProviderEntities(final List<EducationProviderResponse> providers) {
+	public List<EducationProviderEntity> toProviderEntities(final List<EducationProviderResponse> providers, final LocalDate importDate) {
 		return ofNullable(providers).orElse(Collections.emptyList()).stream()
 			.filter(Objects::nonNull)
 			.map(EducationProviderResponse::getContent)
 			.filter(Objects::nonNull)
-			.map(this::toProviderEntity)
+			.map(provider -> toProviderEntity(provider, importDate))
 			.toList();
 	}
 
-	private EducationProviderEntity toProviderEntity(final EducationProvider provider) {
+	private EducationProviderEntity toProviderEntity(final EducationProvider provider, final LocalDate importDate) {
 		final var visitingAddress = firstOrNull(provider.getVisitAddresses());
 
 		return EducationProviderEntity.builder()
@@ -48,6 +48,7 @@ public class EducationProvidersMapper {
 			.withUrl(firstUrlValue(provider.getUrl()))
 			.withCity(ofNullable(visitingAddress).map(Address::getTown).orElse(null))
 			.withMunicipalityId(ofNullable(visitingAddress).map(Address::getAreaCode).orElse(null))
+			.withCreatedAt(importDate)
 			.build();
 	}
 

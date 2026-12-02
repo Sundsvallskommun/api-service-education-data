@@ -35,6 +35,7 @@ class EducationEventsMapperTest {
 	private final EducationEventsMapper educationEventsMapper = new EducationEventsMapper();
 	private final byte[] json = "{\"page\":{\"totalPages\":1}}".getBytes();
 	private static final Set<String> MUNICIPALITY_IDS = Set.of("2281");
+	private static final LocalDate IMPORT_DATE = LocalDate.of(2026, Month.JUNE, 7);
 
 	@Test
 	void toZippedEvents_test() {
@@ -90,7 +91,7 @@ class EducationEventsMapperTest {
 				new UHEventExtension().type("UHEventExtension").id("1"),
 				new KVEventExtension().type("KVEventExtension").id("2").contractor("Test Gy")));
 
-		final var result = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS);
+		final var result = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS, IMPORT_DATE);
 
 		assertThat(result).hasSize(1);
 
@@ -118,12 +119,13 @@ class EducationEventsMapperTest {
 		assertThat(row.getApplicationDateEnd()).isEqualTo(applicationEnd);
 		assertThat(row.getApplicationUrl()).isEqualTo("https://example.com/apply");
 		assertThat(row.getCancelled()).isTrue();
+		assertThat(row.getCreatedAt()).isEqualTo(IMPORT_DATE);
 	}
 
 	@Test
 	void toEventEntity_nullDistance_defaultClassroom() {
 		final var event = new EducationEvent().distance(null);
-		final var row = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS).getFirst();
+		final var row = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS, IMPORT_DATE).getFirst();
 		assertThat(row.getLectureType()).isEqualTo("Classroom");
 		assertThat(row.getContractor()).isNull();
 	}
@@ -131,7 +133,7 @@ class EducationEventsMapperTest {
 	@Test
 	void toEventEntities_nullTest() {
 		final List<EducationEvent> events = null;
-		final var result = educationEventsMapper.toEventEntities(events, MUNICIPALITY_IDS);
+		final var result = educationEventsMapper.toEventEntities(events, MUNICIPALITY_IDS, IMPORT_DATE);
 		assertThat(result).isEmpty();
 	}
 
@@ -139,7 +141,7 @@ class EducationEventsMapperTest {
 	void toEventEntities_nullElement() {
 		final var events = new ArrayList<EducationEvent>();
 		events.add(null);
-		final var result = educationEventsMapper.toEventEntities(events, MUNICIPALITY_IDS);
+		final var result = educationEventsMapper.toEventEntities(events, MUNICIPALITY_IDS, IMPORT_DATE);
 		assertThat(result).isEmpty();
 	}
 
@@ -149,7 +151,7 @@ class EducationEventsMapperTest {
 			.execution(new Execution()
 				.condition(new CExecutionCondition().code(ExecutionConditionCode.UNKNOWN_DEFAULT_OPEN_API)));
 
-		final var row = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS).getFirst();
+		final var row = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS, IMPORT_DATE).getFirst();
 
 		assertThat(row.getStartType()).isNull();
 	}
@@ -163,7 +165,7 @@ class EducationEventsMapperTest {
 				new Address().town("Sundsvall").areaCode("2281"),
 				new Address().town("Umeå").areaCode("2480")));
 
-		final var row = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS).getFirst();
+		final var row = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS, IMPORT_DATE).getFirst();
 
 		assertThat(row.getCity()).isEqualTo("Sundsvall");
 		assertThat(row.getMunicipalityId()).isEqualTo("2281");
@@ -176,7 +178,7 @@ class EducationEventsMapperTest {
 				new Address().town("Malmö").areaCode("1280"),
 				new Address().town("Umeå").areaCode("2480")));
 
-		final var row = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS).getFirst();
+		final var row = educationEventsMapper.toEventEntities(List.of(event), MUNICIPALITY_IDS, IMPORT_DATE).getFirst();
 
 		assertThat(row.getCity()).isEqualTo("Malmö");
 		assertThat(row.getMunicipalityId()).isEqualTo("1280");
