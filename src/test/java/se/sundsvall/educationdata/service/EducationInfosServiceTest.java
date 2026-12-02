@@ -5,6 +5,7 @@ import generated.se.sundsvall.susanavet.EducationInfoListResponse;
 import generated.se.sundsvall.susanavet.EducationInfoResponse;
 import generated.se.sundsvall.susanavet.PageMetadata;
 import java.time.LocalDate;
+import java.time.Month;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,8 @@ class EducationInfosServiceTest {
 
 	@InjectMocks
 	private EducationInfosService educationInfosService;
+
+	private static final LocalDate IMPORT_DATE = LocalDate.of(2026, Month.JUNE, 7);
 
 	@Test
 	void saveAllPagesInfoJsonTableTest_successful() {
@@ -151,33 +154,32 @@ class EducationInfosServiceTest {
 
 	@Test
 	void createInfoEntitiesFromJsonTest() {
-		final var today = LocalDate.now();
 		final byte[] json = "json".getBytes();
 		final var zipped = Util.zip(json);
 		final var page = SusaEducationInfoPageEntity.builder().withJsonBody(zipped).build();
 		final var response = new EducationInfoListResponse().educationInfos(List.of());
 
-		when(susaEducationInfoPageRepository.findAllByDateCollected(LocalDate.now())).thenReturn(List.of(page));
-		when(educationEventEntityRepository.getDistinctEducationInfoIdByCreatedAt(today)).thenReturn(Set.of());
+		when(susaEducationInfoPageRepository.findAllByDateCollected(IMPORT_DATE)).thenReturn(List.of(page));
+		when(educationEventEntityRepository.getDistinctEducationInfoIdByCreatedAt(IMPORT_DATE)).thenReturn(Set.of());
 		when(objectMapper.readValue(any(byte[].class), eq(EducationInfoListResponse.class))).thenReturn(response);
-		when(educationInfosMapper.toInfoEntities(any())).thenReturn(List.of());
+		when(educationInfosMapper.toInfoEntities(any(), eq(IMPORT_DATE))).thenReturn(List.of());
 
-		educationInfosService.createInfoEntitiesFromJson();
+		educationInfosService.createInfoEntitiesFromJson(IMPORT_DATE);
 
-		verify(susaEducationInfoPageRepository).findAllByDateCollected(LocalDate.now());
+		verify(susaEducationInfoPageRepository).findAllByDateCollected(IMPORT_DATE);
 		verify(educationInfoEntityRepository).saveAll(List.of());
 	}
 
 	@Test
 	void createInfoEntitiesFromJson_noPages() {
-		when(susaEducationInfoPageRepository.findAllByDateCollected(LocalDate.now())).thenReturn(List.of());
+		when(susaEducationInfoPageRepository.findAllByDateCollected(IMPORT_DATE)).thenReturn(List.of());
 
-		educationInfosService.createInfoEntitiesFromJson();
+		educationInfosService.createInfoEntitiesFromJson(IMPORT_DATE);
 
-		verify(educationInfoEntityRepository).deleteByCreatedAt(LocalDate.now());
+		verify(educationInfoEntityRepository).deleteByCreatedAt(IMPORT_DATE);
 		verify(educationInfoEntityRepository).flush();
 		verify(educationInfoEntityRepository, never()).saveAll(any());
-		verify(susaEducationInfoPageRepository).findAllByDateCollected(LocalDate.now());
+		verify(susaEducationInfoPageRepository).findAllByDateCollected(IMPORT_DATE);
 		verifyNoInteractions(educationInfosMapper, objectMapper);
 	}
 
@@ -188,11 +190,11 @@ class EducationInfosServiceTest {
 		final var nullContent = new EducationInfoResponse().content(null);
 		final var entities = List.of(new EducationInfoEntity());
 
-		when(educationInfosMapper.toInfoEntities(List.of(whitelistedId))).thenReturn(entities);
+		when(educationInfosMapper.toInfoEntities(List.of(whitelistedId), IMPORT_DATE)).thenReturn(entities);
 
-		educationInfosService.saveFilteredInfos(List.of(whitelistedId, wrongId, nullContent), Set.of("i.id.whitelisted"));
+		educationInfosService.saveFilteredInfos(List.of(whitelistedId, wrongId, nullContent), Set.of("i.id.whitelisted"), IMPORT_DATE);
 
-		verify(educationInfosMapper).toInfoEntities(List.of(whitelistedId));
+		verify(educationInfosMapper).toInfoEntities(List.of(whitelistedId), IMPORT_DATE);
 		verify(educationInfoEntityRepository).saveAll(entities);
 	}
 
@@ -200,9 +202,9 @@ class EducationInfosServiceTest {
 	void saveFilteredInfos_empty() {
 		final var info = new EducationInfoResponse().content(new EducationInfo().identifier("i.sv.wrong"));
 
-		when(educationInfosMapper.toInfoEntities(List.of())).thenReturn(List.of());
+		when(educationInfosMapper.toInfoEntities(List.of(), IMPORT_DATE)).thenReturn(List.of());
 
-		educationInfosService.saveFilteredInfos(List.of(info), Set.of());
+		educationInfosService.saveFilteredInfos(List.of(info), Set.of(), IMPORT_DATE);
 
 		verify(educationInfoEntityRepository).saveAll(List.of());
 	}

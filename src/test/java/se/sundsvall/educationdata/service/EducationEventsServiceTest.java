@@ -9,6 +9,7 @@ import generated.se.sundsvall.susanavet.EducationProviderListResponse;
 import generated.se.sundsvall.susanavet.EducationProviderResponse;
 import generated.se.sundsvall.susanavet.PageMetadata;
 import java.time.LocalDate;
+import java.time.Month;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -61,6 +62,8 @@ class EducationEventsServiceTest {
 
 	@InjectMocks
 	private EducationEventsService educationEventsService;
+
+	private static final LocalDate IMPORT_DATE = LocalDate.of(2026, Month.JUNE, 7);
 
 	@Test
 	void saveAllPagesEventsJsonTableTest_successful() {
@@ -163,26 +166,27 @@ class EducationEventsServiceTest {
 		final var page = SusaEducationEventPageEntity.builder().withJsonBody(zipped).build();
 		final var response = new EducationEventListResponse().educationEvents(List.of());
 
-		when(susaEducationEventPageRepository.findAllByDateCollected(LocalDate.now())).thenReturn(List.of(page));
+		when(susaEducationEventPageRepository.findAllByDateCollected(IMPORT_DATE)).thenReturn(List.of(page));
 		when(objectMapper.readValue(any(byte[].class), eq(EducationEventListResponse.class))).thenReturn(response);
-		when(educationEventsMapper.toEventEntities(any(), any())).thenReturn(List.of());
+		when(educationEventsMapper.toEventEntities(any(), any(), eq(IMPORT_DATE))).thenReturn(List.of());
 
-		educationEventsService.createEventEntitiesFromJson();
+		educationEventsService.createEventEntitiesFromJson(IMPORT_DATE);
 
-		verify(susaEducationEventPageRepository).findAllByDateCollected(LocalDate.now());
+		verify(educationEventEntityRepository).deleteByCreatedAt(IMPORT_DATE);
+		verify(susaEducationEventPageRepository).findAllByDateCollected(IMPORT_DATE);
 		verify(educationEventEntityRepository).saveAll(List.of());
 	}
 
 	@Test
 	void createEventEntitiesFromJsonTest_noPages() {
-		when(susaEducationEventPageRepository.findAllByDateCollected(LocalDate.now())).thenReturn(List.of());
+		when(susaEducationEventPageRepository.findAllByDateCollected(IMPORT_DATE)).thenReturn(List.of());
 
-		educationEventsService.createEventEntitiesFromJson();
+		educationEventsService.createEventEntitiesFromJson(IMPORT_DATE);
 
-		verify(educationEventEntityRepository).deleteByCreatedAt(LocalDate.now());
+		verify(educationEventEntityRepository).deleteByCreatedAt(IMPORT_DATE);
 		verify(educationEventEntityRepository).flush();
 		verify(educationEventEntityRepository, never()).saveAll(any());
-		verify(susaEducationEventPageRepository).findAllByDateCollected(LocalDate.now());
+		verify(susaEducationEventPageRepository).findAllByDateCollected(IMPORT_DATE);
 		verifyNoInteractions(educationEventsMapper, objectMapper);
 	}
 

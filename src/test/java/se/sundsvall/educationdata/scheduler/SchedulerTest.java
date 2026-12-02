@@ -1,5 +1,7 @@
 package se.sundsvall.educationdata.scheduler;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,10 +54,11 @@ class SchedulerTest {
 
 	@Test
 	void createEntitiesFromJsonTest() {
+		final var today = LocalDate.now(ZoneId.systemDefault());
 		scheduler.createEntitiesFromJson();
-		verify(educationEventsService).createEventEntitiesFromJson();
-		verify(educationInfosService).createInfoEntitiesFromJson();
-		verify(educationProvidersService).createProviderEntitiesFromJson();
+		verify(educationEventsService).createEventEntitiesFromJson(today);
+		verify(educationInfosService).createInfoEntitiesFromJson(today);
+		verify(educationProvidersService).createProviderEntitiesFromJson(today);
 		verifyNoMoreInteractions(educationEventsService, educationInfosService, educationProvidersService);
 		verifyNoInteractions(plannedEducationService);
 	}
