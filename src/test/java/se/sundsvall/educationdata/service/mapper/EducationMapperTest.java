@@ -10,10 +10,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import se.sundsvall.educationdata.api.model.Education;
 import se.sundsvall.educationdata.integration.db.model.EducationEventEntity;
 import se.sundsvall.educationdata.integration.db.model.EducationInfoEntity;
 import se.sundsvall.educationdata.integration.db.model.EducationProviderEntity;
+import se.sundsvall.educationdata.integration.db.model.projection.EventCategoryProjection;
 import se.sundsvall.educationdata.service.EducationCategories;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -253,5 +255,67 @@ class EducationMapperTest {
 		assertThat(result.getEducations().getFirst().getId()).isEqualTo("e.2281.123");
 		assertThat(result.getEducations().getFirst().getCode()).isNull();
 		assertThat(result.getEducations().getFirst().getProvider()).isNull();
+	}
+
+	@Test
+	void toCategoriesSortsAndRemovesDuplicates() {
+		final var result = educationMapper.toCategories(List.of(
+			categoryRow("e.1", "Teknik", "El och energi"),
+			categoryRow("e.1", "Ekonomi", "Redovisning"),
+			categoryRow("e.1", "Teknik", "Automation")), null);
+
+		assertThat(result).isEqualTo(new EducationCategories(List.of("Ekonomi", "Teknik"), List.of("Automation", "El och energi", "Redovisning")));
+	}
+
+	@Test
+	void toCategoriesAddsGyCategory() {
+		final var result = educationMapper.toCategories(List.of(), "Bygg och anläggning");
+
+		assertThat(result).isEqualTo(new EducationCategories(List.of("Bygg och anläggning"), List.of()));
+	}
+
+	@Test
+	void toGyCategoryUsesProgramCodeForGy() {
+		final var info = EducationInfoEntity.builder().withSchoolType("GY").withCode("BA25").build();
+
+		assertThat(educationMapper.toGyCategory(info, Map.of("BA", "Bygg och anläggning"))).isEqualTo("Bygg och anläggning");
+	}
+
+	@Test
+	void toGyCategoryIsNullForOtherSchoolTypes() {
+		final var info = EducationInfoEntity.builder().withSchoolType("VUXGY").withCode("BA25").build();
+
+		assertThat(educationMapper.toGyCategory(info, Map.of("BA", "Bygg och anläggning"))).isNull();
+	}
+
+	@Test
+	void toGyCategoryIsNullWithoutInfo() {
+		assertThat(educationMapper.toGyCategory(null, Map.of("BA", "Bygg och anläggning"))).isNull();
+	}
+
+	@Test
+	void toSortTranslatesNamesAndKeepsDirection() {
+		final var result = educationMapper.toSort(Sort.by(Sort.Direction.DESC, "title", "startDate"));
+
+		assertThat(result).isEqualTo(Sort.by(Sort.Direction.DESC, "educationInfo.title", "startDate"));
+	}
+
+	private static EventCategoryProjection categoryRow(final String eventId, final String category, final String direction) {
+		return new EventCategoryProjection() {
+			@Override
+			public String getEducationEventId() {
+				return eventId;
+			}
+
+			@Override
+			public String getCategoryName() {
+				return category;
+			}
+
+			@Override
+			public String getDirectionName() {
+				return direction;
+			}
+		};
 	}
 }

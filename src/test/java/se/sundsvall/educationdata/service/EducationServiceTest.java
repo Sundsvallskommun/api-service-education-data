@@ -43,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -94,6 +95,7 @@ class EducationServiceTest {
 		when(educationInfoEntityRepository.findByEducationInfoIdAndCreatedAt(INFO_ID, LATEST_IMPORT_DATE)).thenReturn(Optional.of(info));
 		when(educationProviderEntityRepository.findByEducationProviderIdAndCreatedAt(PROVIDER_ID, LATEST_IMPORT_DATE)).thenReturn(Optional.of(provider));
 		when(educationMapper.toEducation(event, info, provider, EMPTY_LIST_OF_CATEGORIES)).thenReturn(education);
+		when(educationMapper.toCategories(any(), any())).thenReturn(EMPTY_LIST_OF_CATEGORIES);
 
 		final var result = educationService.findEducationById(EVENT_ID, null);
 
@@ -120,6 +122,7 @@ class EducationServiceTest {
 		when(educationEventEntityRepository.findLatestImportDate()).thenReturn(LATEST_IMPORT_DATE);
 		when(educationEventEntityRepository.findByEducationEventIdAndCreatedAt(EVENT_ID, LATEST_IMPORT_DATE)).thenReturn(Optional.of(event));
 		when(educationInfoEntityRepository.findByEducationInfoIdAndCreatedAt(INFO_ID, LATEST_IMPORT_DATE)).thenReturn(Optional.empty());
+		when(educationMapper.toCategories(any(), any())).thenReturn(EMPTY_LIST_OF_CATEGORIES);
 
 		educationService.findEducationById(EVENT_ID, null);
 
@@ -135,6 +138,7 @@ class EducationServiceTest {
 			.thenReturn(Optional.of(event));
 		when(educationInfoEntityRepository.findByEducationInfoIdAndCreatedAt(INFO_ID, specificDate))
 			.thenReturn(Optional.empty());
+		when(educationMapper.toCategories(any(), any())).thenReturn(EMPTY_LIST_OF_CATEGORIES);
 
 		educationService.findEducationById(EVENT_ID, specificDate);
 
@@ -154,6 +158,8 @@ class EducationServiceTest {
 		final var page = new PageImpl<>(List.of(event));
 
 		when(educationEventEntityRepository.findLatestImportDate()).thenReturn(LATEST_IMPORT_DATE);
+		when(educationMapper.toSort(any())).thenReturn(Sort.unsorted());
+		when(educationMapper.toCategories(any(), any())).thenReturn(EMPTY_LIST_OF_CATEGORIES);
 		when(educationEventEntityRepository.findAll(any(Specification.class), any(PageRequest.class))).thenReturn(page);
 		when(educationInfoEntityRepository.findByEducationInfoIdInAndCreatedAt(Set.of(INFO_ID), LATEST_IMPORT_DATE))
 			.thenReturn(List.of(EducationInfoEntity.builder().withEducationInfoId(INFO_ID).build()));
@@ -170,15 +176,17 @@ class EducationServiceTest {
 	@Test
 	void findWithSortByOnInfoField() {
 		final var parameters = new EducationParameters();
-		parameters.setSortBy(List.of("title", "startDate"));
+		parameters.setSortBy(List.of("title"));
 		final var page = new PageImpl<EducationEventEntity>(List.of());
+		final var sort = Sort.by("educationInfo.title");
 
 		when(educationEventEntityRepository.findLatestImportDate()).thenReturn(LATEST_IMPORT_DATE);
+		when(educationMapper.toSort(parameters.sort())).thenReturn(sort);
 		when(educationEventEntityRepository.findAll(any(Specification.class), any(PageRequest.class))).thenReturn(page);
 
 		educationService.find(parameters, null);
 
-		verify(educationEventEntityRepository).findAll(any(Specification.class), eq(PageRequest.of(0, parameters.getLimit(), Sort.by("educationInfo.title", "startDate"))));
+		verify(educationEventEntityRepository).findAll(any(Specification.class), eq(PageRequest.of(0, parameters.getLimit(), sort)));
 	}
 
 	@Test
@@ -272,40 +280,28 @@ class EducationServiceTest {
 		final var gyEvent = EducationEventEntity.builder().withEducationEventId("e.gy").withEducationInfoId("i.gy").withCreatedAt(LATEST_IMPORT_DATE).build();
 		final var gyInfo = EducationInfoEntity.builder().withEducationInfoId("i.gy").withSchoolType("GY").withCode("BA25").build();
 		final var page = new PageImpl<>(List.of(event, gyEvent));
+		final var row1 = mock(EventCategoryProjection.class);
+		final var row2 = mock(EventCategoryProjection.class);
+		final var categories = new EducationCategories(List.of("Ekonomi", "Teknik"), List.of("El och energi", "Redovisning"));
+		final var gyCategories = new EducationCategories(List.of("Bygg och anläggning"), List.of());
 
+		when(row1.getEducationEventId()).thenReturn("e.1");
+		when(row2.getEducationEventId()).thenReturn("e.1");
 		when(educationEventEntityRepository.findLatestImportDate()).thenReturn(LATEST_IMPORT_DATE);
+		when(educationMapper.toSort(any())).thenReturn(Sort.unsorted());
 		when(educationEventEntityRepository.findAll(any(Specification.class), any(PageRequest.class))).thenReturn(page);
 		when(educationInfoEntityRepository.findByEducationInfoIdInAndCreatedAt(Set.of("i.1", "i.gy"), LATEST_IMPORT_DATE)).thenReturn(List.of(gyInfo));
-		when(eventCategoryRepository.findCategoriesByEducationEventIds(Set.of("e.1", "e.gy"))).thenReturn(List.of(
-			categoryRow("e.1", "Teknik", "El och energi"),
-			categoryRow("e.1", "Ekonomi", "Redovisning")));
+		when(eventCategoryRepository.findCategoriesByEducationEventIds(Set.of("e.1", "e.gy"))).thenReturn(List.of(row1, row2));
 		when(gyProgramCategoryRepository.findAll()).thenReturn(List.of(
 			GyProgramCategoryEntity.builder().withProgramCode("BA").withCategory("Bygg och anläggning").build()));
+		when(educationMapper.toGyCategory(null, Map.of("BA", "Bygg och anläggning"))).thenReturn(null);
+		when(educationMapper.toGyCategory(gyInfo, Map.of("BA", "Bygg och anläggning"))).thenReturn("Bygg och anläggning");
+		when(educationMapper.toCategories(List.of(row1, row2), null)).thenReturn(categories);
+		when(educationMapper.toCategories(List.of(), "Bygg och anläggning")).thenReturn(gyCategories);
 
 		educationService.find(parameters, null);
 
-		verify(educationMapper).toPagedEducationResponse(eq(page), any(), any(), eq(Map.of(
-			"e.1", new EducationCategories(List.of("Ekonomi", "Teknik"), List.of("El och energi", "Redovisning")),
-			"e.gy", new EducationCategories(List.of("Bygg och anläggning"), List.of()))));
-	}
-
-	private static EventCategoryProjection categoryRow(final String eventId, final String category, final String direction) {
-		return new EventCategoryProjection() {
-			@Override
-			public String getEducationEventId() {
-				return eventId;
-			}
-
-			@Override
-			public String getCategoryName() {
-				return category;
-			}
-
-			@Override
-			public String getDirectionName() {
-				return direction;
-			}
-		};
+		verify(educationMapper).toPagedEducationResponse(eq(page), any(), any(), eq(Map.of("e.1", categories, "e.gy", gyCategories)));
 	}
 
 }

@@ -2,14 +2,19 @@ package se.sundsvall.educationdata.service.mapper;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.models.api.paging.PagingAndSortingMetaData;
 import se.sundsvall.educationdata.api.model.Education;
 import se.sundsvall.educationdata.api.model.PagedEducationResponse;
+import se.sundsvall.educationdata.api.validation.SortField;
 import se.sundsvall.educationdata.integration.db.model.EducationEventEntity;
 import se.sundsvall.educationdata.integration.db.model.EducationInfoEntity;
 import se.sundsvall.educationdata.integration.db.model.EducationProviderEntity;
+import se.sundsvall.educationdata.integration.db.model.projection.EventCategoryProjection;
 import se.sundsvall.educationdata.service.EducationCategories;
 
 import static java.util.Optional.ofNullable;
@@ -76,5 +81,35 @@ public class EducationMapper {
 					categoriesByEventId.get(event.getEducationEventId()))).toList()).withMetaData(PagingAndSortingMetaData.create()
 						.withPageData(page))
 			.build();
+	}
+
+	public EducationCategories toCategories(final List<EventCategoryProjection> rows, final String gyCategory) {
+		final var categories = Stream.concat(rows.stream().map(EventCategoryProjection::getCategoryName), Stream.ofNullable(gyCategory))
+			.filter(Objects::nonNull)
+			.distinct()
+			.sorted()
+			.toList();
+		final var directions = rows.stream()
+			.map(EventCategoryProjection::getDirectionName)
+			.filter(Objects::nonNull)
+			.distinct()
+			.sorted()
+			.toList();
+		return new EducationCategories(categories, directions);
+	}
+
+	public String toGyCategory(final EducationInfoEntity info, final Map<String, String> gyCategoryByProgramCode) {
+		if (info == null || !"GY".equals(info.getSchoolType()) || info.getCode() == null || info.getCode().length() < 2) {
+			return null;
+		}
+		return gyCategoryByProgramCode.get(info.getCode().substring(0, 2));
+	}
+
+	public Sort toSort(final Sort requested) {
+		return Sort.by(requested.stream()
+			.map(order -> order.withProperty(SortField.fromValue(order.getProperty())
+				.map(SortField::getProperty)
+				.orElse(order.getProperty())))
+			.toList());
 	}
 }

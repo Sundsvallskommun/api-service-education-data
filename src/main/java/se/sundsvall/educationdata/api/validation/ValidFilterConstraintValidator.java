@@ -27,13 +27,10 @@ public class ValidFilterConstraintValidator implements ConstraintValidator<Valid
 		var valid = validValues.contains(value);
 
 		if (!valid) {
-			useCustomMessageForValidation(context, ERROR_MESSAGE_TEMPLATE.formatted(value, validValues));
+			context.disableDefaultConstraintViolation();
+			context.buildConstraintViolationWithTemplate(ERROR_MESSAGE_TEMPLATE.formatted(value, validValues)).addConstraintViolation();
 		}
 		return valid;
 	}
 
-	private void useCustomMessageForValidation(final ConstraintValidatorContext constraintValidatorContext, final String message) {
-		constraintValidatorContext.disableDefaultConstraintViolation();
-		constraintValidatorContext.buildConstraintViolationWithTemplate(message).addConstraintViolation();
-	}
 }

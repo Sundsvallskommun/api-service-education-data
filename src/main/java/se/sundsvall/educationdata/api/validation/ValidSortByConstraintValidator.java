@@ -18,13 +18,9 @@ public class ValidSortByConstraintValidator implements ConstraintValidator<Valid
 		final var valid = invalidValues.isEmpty();
 
 		if (!valid) {
-			useCustomMessageForValidation(context, ERROR_MESSAGE_TEMPLATE.formatted(String.join(", ", invalidValues), SortField.validValues()));
+			context.disableDefaultConstraintViolation();
+			context.buildConstraintViolationWithTemplate(ERROR_MESSAGE_TEMPLATE.formatted(String.join(", ", invalidValues), SortField.validValues())).addConstraintViolation();
 		}
 		return valid;
-	}
-
-	private void useCustomMessageForValidation(final ConstraintValidatorContext constraintValidatorContext, final String message) {
-		constraintValidatorContext.disableDefaultConstraintViolation();
-		constraintValidatorContext.buildConstraintViolationWithTemplate(message).addConstraintViolation();
 	}
 }

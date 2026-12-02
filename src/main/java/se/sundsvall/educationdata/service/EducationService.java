@@ -15,7 +15,6 @@ import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.educationdata.api.model.Education;
 import se.sundsvall.educationdata.api.model.EducationParameters;
 import se.sundsvall.educationdata.api.model.PagedEducationResponse;
-import se.sundsvall.educationdata.api.validation.SortField;
 import se.sundsvall.educationdata.integration.db.EducationEventEntityRepository;
 import se.sundsvall.educationdata.integration.db.EducationInfoEntityRepository;
 import se.sundsvall.educationdata.integration.db.EducationProviderEntityRepository;
@@ -90,7 +89,7 @@ public class EducationService {
 
 	public PagedEducationResponse find(EducationParameters parameters, LocalDate date) {
 		date = defaultLatestDateIfNull(date);
-		final var pageable = PageRequest.of(parameters.getPage() - 1, parameters.getLimit(), toSort(parameters.sort()));
+		final var pageable = PageRequest.of(parameters.getPage() - 1, parameters.getLimit(), educationMapper.toSort(parameters.sort()));
 		final var specification = EducationSpecification.createSpecification(parameters, date);
 		final var result = educationEventEntityRepository.findAll(specification, pageable);
 		final var infosById = getInfos(result.getContent(), date);
@@ -163,39 +162,9 @@ public class EducationService {
 			.collect(toMap(GyProgramCategoryEntity::getProgramCode, GyProgramCategoryEntity::getCategory));
 
 		return events.stream()
-			.collect(toMap(EducationEventEntity::getEducationEventId, event -> toCategories(
+			.collect(toMap(EducationEventEntity::getEducationEventId, event -> educationMapper.toCategories(
 				rowsByEventId.getOrDefault(event.getEducationEventId(), List.of()),
-				toGyCategory(Optional.ofNullable(event.getEducationInfoId()).map(infosById::get).orElse(null), gyCategoryByProgramCode))));
-	}
-
-	private static EducationCategories toCategories(final List<EventCategoryProjection> rows, final String gyCategory) {
-		final var categories = Stream.concat(rows.stream().map(EventCategoryProjection::getCategoryName), Stream.ofNullable(gyCategory))
-			.filter(Objects::nonNull)
-			.distinct()
-			.sorted()
-			.toList();
-		final var directions = rows.stream()
-			.map(EventCategoryProjection::getDirectionName)
-			.filter(Objects::nonNull)
-			.distinct()
-			.sorted()
-			.toList();
-		return new EducationCategories(categories, directions);
-	}
-
-	private static String toGyCategory(final EducationInfoEntity info, final Map<String, String> gyCategoryByProgramCode) {
-		if (info == null || !"GY".equals(info.getSchoolType()) || info.getCode() == null || info.getCode().length() < 2) {
-			return null;
-		}
-		return gyCategoryByProgramCode.get(info.getCode().substring(0, 2));
-	}
-
-	private static Sort toSort(final Sort requested) {
-		return Sort.by(requested.stream()
-			.map(order -> order.withProperty(SortField.fromValue(order.getProperty())
-				.map(SortField::getProperty)
-				.orElse(order.getProperty())))
-			.toList());
+				educationMapper.toGyCategory(Optional.ofNullable(event.getEducationInfoId()).map(infosById::get).orElse(null), gyCategoryByProgramCode))));
 	}
 
 	private LocalDate defaultLatestDateIfNull(LocalDate date) {
