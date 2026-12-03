@@ -16,7 +16,15 @@
 			"credits": 100.0,
 			"creditType": "vp",
 			"eligibility": "Grundläggande behörighet",
-			"degree": []
+			"degree": [],
+			"categories": [
+				"Ekonomi",
+				"Teknik"
+			],
+			"directions": [
+				"El och energi",
+				"Redovisning"
+			]
 		},
 		{
 			"id": "e.2",
@@ -35,7 +43,13 @@
 			"credits": 180.0,
 			"creditType": "hp",
 			"eligibility": "Fysik 2, Kemi 1",
-			"degree": []
+			"degree": [],
+			"categories": [
+				"Teknik"
+			],
+			"directions": [
+				"El och energi"
+			]
 		},
 		{
 			"id": "e.3",
@@ -45,7 +59,9 @@
 			"numberOfSeats": 10,
 			"lectureType": "Classroom",
 			"start": "2026-04-01",
-			"end": "2026-11-01"
+			"end": "2026-11-01",
+			"categories": [],
+			"directions": []
 		},
 		{
 			"id": "e.5",
@@ -62,14 +78,18 @@
 			"credits": 100.0,
 			"creditType": "vp",
 			"eligibility": "Grundläggande behörighet",
-			"degree": []
+			"degree": [],
+			"categories": [],
+			"directions": []
 		},
 		{
 			"id": "e.7",
 			"eventTitle": "Utan datum",
 			"studyLocation": "Sundsvall",
 			"municipalityId": "2281",
-			"lectureType": "Classroom"
+			"lectureType": "Classroom",
+			"categories": [],
+			"directions": []
 		},
 		{
 			"id": "e.10",
@@ -85,7 +105,11 @@
 			"educationType": "program",
 			"credits": 2500.0,
 			"creditType": "gyp",
-			"degree": []
+			"degree": [],
+			"categories": [
+				"Bygg och anläggning"
+			],
+			"directions": []
 		}
 	],
 	"_meta": {

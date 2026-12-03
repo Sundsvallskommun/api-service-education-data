@@ -49,6 +49,18 @@ class EducationResourceFailureTest {
 	}
 
 	@Test
+	void searchWithInvalidSortByListsValidValues() {
+		final var response = webTestClient.get().uri("/2281/educations?sortBy=invalidSortOption")
+			.exchange()
+			.expectStatus().isBadRequest()
+			.expectBody(String.class)
+			.returnResult().getResponseBody();
+
+		assertThat(response).contains("given value invalidSortOption is not valid, valid values are [educationEventId, title, eventTitle, code, credits, schoolType, studyLocation, studyPace, startDate, endDate, applicationDateStart, applicationDateEnd]");
+		verifyNoInteractions(educationService);
+	}
+
+	@Test
 	void findEducationByIdNotFound() {
 		when(educationService.findEducationById(EVENT_ID, null))
 			.thenThrow(Problem.valueOf(NOT_FOUND, "Education with id '%s' not found for date '%s'".formatted(EVENT_ID, "2026-06-07")));

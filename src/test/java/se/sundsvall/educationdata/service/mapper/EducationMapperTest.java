@@ -10,10 +10,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import se.sundsvall.educationdata.api.model.Education;
 import se.sundsvall.educationdata.integration.db.model.EducationEventEntity;
 import se.sundsvall.educationdata.integration.db.model.EducationInfoEntity;
 import se.sundsvall.educationdata.integration.db.model.EducationProviderEntity;
+import se.sundsvall.educationdata.integration.db.model.projection.EventCategoryProjection;
+import se.sundsvall.educationdata.service.EducationCategories;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -66,7 +69,8 @@ class EducationMapperTest {
 			.withSchoolName("Västermalms skola")
 			.withUrl("https://sundsvall.se/vuxenutbildning").build();
 
-		final var result = educationMapper.toEducation(educationEvent, educationInfo, educationProvider);
+		final var result = educationMapper.toEducation(educationEvent, educationInfo, educationProvider,
+			new EducationCategories(List.of("Ekonomi"), List.of("Redovisning")));
 
 		assertThat(result)
 			.extracting(
@@ -83,7 +87,22 @@ class EducationMapperTest {
 				Education::getEnd,
 				Education::getStartType,
 				Education::getApplicationUrl,
-				Education::getCancelled)
+				Education::getCancelled,
+				Education::getTitle,
+				Education::getCode,
+				Education::getSchoolType,
+				Education::getEducationType,
+				Education::getCredits,
+				Education::getCreditType,
+				Education::getDuration,
+				Education::getDurationUnit,
+				Education::getEligibility,
+				Education::getRecommendedPriorKnowledge,
+				Education::getProvider,
+				Education::getSchoolName,
+				Education::getProviderUrl,
+				Education::getCategories,
+				Education::getDirections)
 			.containsExactly(
 				"e.2281.123",
 				"Matematik nivå 1a",
@@ -98,21 +117,7 @@ class EducationMapperTest {
 				LocalDate.of(2026, Month.DECEMBER, 18),
 				"1",
 				"https://example.com/apply",
-				false);
-
-		assertThat(result)
-			.extracting(
-				Education::getTitle,
-				Education::getCode,
-				Education::getSchoolType,
-				Education::getEducationType,
-				Education::getCredits,
-				Education::getCreditType,
-				Education::getDuration,
-				Education::getDurationUnit,
-				Education::getEligibility,
-				Education::getRecommendedPriorKnowledge)
-			.containsExactly(
+				false,
 				"Matematik",
 				"MATE1A00X",
 				"VUXGY",
@@ -122,11 +127,12 @@ class EducationMapperTest {
 				"65",
 				"days",
 				"Grundläggande behörighet",
-				"Matematik 2");
-
-		assertThat(result)
-			.extracting(Education::getProvider, Education::getSchoolName, Education::getProviderUrl)
-			.containsExactly("Sundsvalls kommun", "Västermalms skola", "https://sundsvall.se/vuxenutbildning");
+				"Matematik 2",
+				"Sundsvalls kommun",
+				"Västermalms skola",
+				"https://sundsvall.se/vuxenutbildning",
+				List.of("Ekonomi"),
+				List.of("Redovisning"));
 	}
 
 	@Test
@@ -151,7 +157,7 @@ class EducationMapperTest {
 			.withCancelled(false)
 			.build();
 
-		final var result = educationMapper.toEducation(educationEvent, null, null);
+		final var result = educationMapper.toEducation(educationEvent, null, null, null);
 
 		assertThat(result.getId()).isEqualTo("e.2281.123");
 		assertThat(result.getLectureType()).isEqualTo("Distance");
@@ -163,6 +169,8 @@ class EducationMapperTest {
 		assertThat(result.getDegree()).isNull();
 		assertThat(result.getProvider()).isNull();
 		assertThat(result.getProviderUrl()).isNull();
+		assertThat(result.getCategories()).isEmpty();
+		assertThat(result.getDirections()).isEmpty();
 	}
 
 	@Test
@@ -206,7 +214,7 @@ class EducationMapperTest {
 
 		final var page = new PageImpl<>(List.of(educationEvent), PageRequest.of(0, 20), 1);
 
-		final var result = educationMapper.toPagedEducationResponse(page, Map.of("i.123", educationInfo), Map.of("p.123", educationProvider));
+		final var result = educationMapper.toPagedEducationResponse(page, Map.of("i.123", educationInfo), Map.of("p.123", educationProvider), Map.of());
 
 		assertThat(result.getEducations()).hasSize(1);
 		assertThat(result.getEducations().getFirst().getCode()).isEqualTo("MATE1A00X");
@@ -240,11 +248,73 @@ class EducationMapperTest {
 
 		final var page = new PageImpl<>(List.of(educationEvent), PageRequest.of(0, 20), 1);
 
-		final var result = educationMapper.toPagedEducationResponse(page, Map.of(), Map.of());
+		final var result = educationMapper.toPagedEducationResponse(page, Map.of(), Map.of(), Map.of());
 
 		assertThat(result.getEducations()).hasSize(1);
 		assertThat(result.getEducations().getFirst().getId()).isEqualTo("e.2281.123");
 		assertThat(result.getEducations().getFirst().getCode()).isNull();
 		assertThat(result.getEducations().getFirst().getProvider()).isNull();
+	}
+
+	@Test
+	void toCategoriesSortsAndRemovesDuplicates() {
+		final var result = educationMapper.toCategories(List.of(
+			categoryRow("e.1", "Teknik", "El och energi"),
+			categoryRow("e.1", "Ekonomi", "Redovisning"),
+			categoryRow("e.1", "Teknik", "Automation")), null);
+
+		assertThat(result).isEqualTo(new EducationCategories(List.of("Ekonomi", "Teknik"), List.of("Automation", "El och energi", "Redovisning")));
+	}
+
+	@Test
+	void toCategoriesAddsGyCategory() {
+		final var result = educationMapper.toCategories(List.of(), "Bygg och anläggning");
+
+		assertThat(result).isEqualTo(new EducationCategories(List.of("Bygg och anläggning"), List.of()));
+	}
+
+	@Test
+	void toGyCategoryUsesProgramCodeForGy() {
+		final var info = EducationInfoEntity.builder().withSchoolType("GY").withCode("BA25").build();
+
+		assertThat(educationMapper.toGyCategory(info, Map.of("BA", "Bygg och anläggning"))).isEqualTo("Bygg och anläggning");
+	}
+
+	@Test
+	void toGyCategoryIsNullForOtherSchoolTypes() {
+		final var info = EducationInfoEntity.builder().withSchoolType("VUXGY").withCode("BA25").build();
+
+		assertThat(educationMapper.toGyCategory(info, Map.of("BA", "Bygg och anläggning"))).isNull();
+	}
+
+	@Test
+	void toGyCategoryIsNullWithoutInfo() {
+		assertThat(educationMapper.toGyCategory(null, Map.of("BA", "Bygg och anläggning"))).isNull();
+	}
+
+	@Test
+	void toSortTranslatesNamesAndKeepsDirection() {
+		final var result = educationMapper.toSort(Sort.by(Sort.Direction.DESC, "title", "startDate"));
+
+		assertThat(result).isEqualTo(Sort.by(Sort.Direction.DESC, "educationInfo.title", "startDate"));
+	}
+
+	private static EventCategoryProjection categoryRow(final String eventId, final String category, final String direction) {
+		return new EventCategoryProjection() {
+			@Override
+			public String getEducationEventId() {
+				return eventId;
+			}
+
+			@Override
+			public String getCategoryName() {
+				return category;
+			}
+
+			@Override
+			public String getDirectionName() {
+				return direction;
+			}
+		};
 	}
 }
