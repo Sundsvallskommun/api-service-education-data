@@ -87,7 +87,22 @@ class EducationMapperTest {
 				Education::getEnd,
 				Education::getStartType,
 				Education::getApplicationUrl,
-				Education::getCancelled)
+				Education::getCancelled,
+				Education::getTitle,
+				Education::getCode,
+				Education::getSchoolType,
+				Education::getEducationType,
+				Education::getCredits,
+				Education::getCreditType,
+				Education::getDuration,
+				Education::getDurationUnit,
+				Education::getEligibility,
+				Education::getRecommendedPriorKnowledge,
+				Education::getProvider,
+				Education::getSchoolName,
+				Education::getProviderUrl,
+				Education::getCategories,
+				Education::getDirections)
 			.containsExactly(
 				"e.2281.123",
 				"Matematik nivå 1a",
@@ -102,21 +117,7 @@ class EducationMapperTest {
 				LocalDate.of(2026, Month.DECEMBER, 18),
 				"1",
 				"https://example.com/apply",
-				false);
-
-		assertThat(result)
-			.extracting(
-				Education::getTitle,
-				Education::getCode,
-				Education::getSchoolType,
-				Education::getEducationType,
-				Education::getCredits,
-				Education::getCreditType,
-				Education::getDuration,
-				Education::getDurationUnit,
-				Education::getEligibility,
-				Education::getRecommendedPriorKnowledge)
-			.containsExactly(
+				false,
 				"Matematik",
 				"MATE1A00X",
 				"VUXGY",
@@ -126,14 +127,12 @@ class EducationMapperTest {
 				"65",
 				"days",
 				"Grundläggande behörighet",
-				"Matematik 2");
-
-		assertThat(result)
-			.extracting(Education::getProvider, Education::getSchoolName, Education::getProviderUrl)
-			.containsExactly("Sundsvalls kommun", "Västermalms skola", "https://sundsvall.se/vuxenutbildning");
-		assertThat(result)
-			.extracting(Education::getCategories, Education::getDirections)
-			.containsExactly(List.of("Ekonomi"), List.of("Redovisning"));
+				"Matematik 2",
+				"Sundsvalls kommun",
+				"Västermalms skola",
+				"https://sundsvall.se/vuxenutbildning",
+				List.of("Ekonomi"),
+				List.of("Redovisning"));
 	}
 
 	@Test
